@@ -45,7 +45,7 @@ public class BoardSetup : MonoBehaviour
         CreateRopeBoundary(playerCount);
         CreateFloor();
         CreatePhysicalBoundary();
-        CreateParticles();
+        // CreateParticles(); // Performans için devre dışı bırakıldı
     }
 
     private void CreateTrackRing()
