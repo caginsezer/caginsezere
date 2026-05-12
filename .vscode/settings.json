@@ -67,6 +67,6 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "sanalgerceklik.slnx",
+    "dotnet.defaultSolution": "oyunlar.slnx",
     "dotnet.enableWorkspaceBasedDevelopment": false
 }

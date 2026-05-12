@@ -11,12 +11,12 @@ public class StoneReserveManager : MonoBehaviour
 
     private const float P1_Z = -5.2f; // Alt
     private const float P2_Z =  5.2f; // Üst
-    private const float P3_X = -4.5f; // Sol
-    private const float P4_X =  4.5f; // Sağ
+    private const float P3_X = -3.6f; // Sol (Yeşil P2)
+    private const float P4_X =  3.6f; // Sağ (Turuncu P4)
     private const float STONE_Y = 0.15f;
 
     private const int COLS_HORIZONTAL = 6;
-    private const int COLS_VERTICAL = 2;
+    private const int COLS_VERTICAL = 1;
     private const float COL_SPACING = 0.65f; 
     private const float ROW_SPACING = 0.72f; 
 
@@ -27,30 +27,42 @@ public class StoneReserveManager : MonoBehaviour
 
     public void Initialize(int stonesPerPlayer, int playerCount)
     {
-        // Deterministik seed: Her iki editörde de aynı taş pozisyonları oluşsun
+        // Deterministik seed
         Random.InitState(42);
+
+        // 3 kişilikte sağa kayar, 2 ve 4 kişilikte ortada kalır
+        float ox = (playerCount == 3) ? 1.5f : 0f;
         
+        // Oyuncu 1: Mavi (Alt)
         p1Stones = new GameObject[stonesPerPlayer];
-        p2Stones = new GameObject[stonesPerPlayer];
+        CreateSideBackground(1, new Vector3(ox, -0.05f, P1_Z), new Vector3(4.8f, 0.05f, 2.6f), new Color(0.1f, 0.85f, 1f));
+        CreateReserveStones(1, stonesPerPlayer, new Vector3(ox, 0, P1_Z), p1Stones, true, 6);
 
-        CreateSideBackground(1, new Vector3(0f, -0.05f, P1_Z), new Vector3(4.8f, 0.05f, 2.6f), new Color(0.1f, 0.85f, 1f));
-        CreateSideBackground(2, new Vector3(0f, -0.05f, P2_Z), new Vector3(4.8f, 0.05f, 2.6f), new Color(1f, 0.1f, 0.1f));
+        // Oyuncu 3: Kırmızı (Üst) - 2, 3 ve 4 kişilikte her zaman var
+        p3Stones = new GameObject[stonesPerPlayer];
+        CreateSideBackground(3, new Vector3(ox, -0.05f, P2_Z), new Vector3(4.8f, 0.05f, 2.6f), new Color(1f, 0.1f, 0.1f));
+        CreateReserveStones(3, stonesPerPlayer, new Vector3(ox, 0, P2_Z), p3Stones, true, 6);
 
-        CreateReserveStones(1, stonesPerPlayer, new Vector3(0, 0, P1_Z), p1Stones, true);
-        CreateReserveStones(2, stonesPerPlayer, new Vector3(0, 0, P2_Z), p2Stones, true);
+        if (playerCount == 2) p2Stones = null; // 2 kişilikte yeşil yok
 
         if (playerCount >= 3)
         {
-            p3Stones = new GameObject[stonesPerPlayer];
-            CreateSideBackground(3, new Vector3(P3_X, -0.05f, 0f), new Vector3(1.6f, 0.05f, 6.0f), new Color(0.2f, 1f, 0.2f));
-            CreateReserveStones(3, stonesPerPlayer, new Vector3(P3_X, 0, 0), p3Stones, false);
+            // Oyuncu 2 = Yeşil (Sol)
+            int p2Cols = (playerCount == 3) ? 2 : 1;
+            float p2ScaleX = (playerCount == 3) ? 1.6f : 1.0f;
+            float p2PosX = (playerCount == 3) ? P3_X - 0.3f : P3_X; // 3 kişilikte biraz daha sola çek ki genişlesin
+
+            p2Stones = new GameObject[stonesPerPlayer];
+            CreateSideBackground(2, new Vector3(p2PosX + ox, -0.05f, 0f), new Vector3(p2ScaleX, 0.05f, 4.2f), new Color(0.2f, 1f, 0.2f));
+            CreateReserveStones(2, stonesPerPlayer, new Vector3(p2PosX + ox, 0, 0), p2Stones, false, p2Cols);
         }
 
         if (playerCount >= 4)
         {
+            // Oyuncu 4 = Sarı (Sağ)
             p4Stones = new GameObject[stonesPerPlayer];
-            CreateSideBackground(4, new Vector3(P4_X, -0.05f, 0f), new Vector3(1.6f, 0.05f, 6.0f), new Color(1f, 0.8f, 0.1f));
-            CreateReserveStones(4, stonesPerPlayer, new Vector3(P4_X, 0, 0), p4Stones, false);
+            CreateSideBackground(4, new Vector3(P4_X + ox, -0.05f, 0f), new Vector3(1.0f, 0.05f, 4.2f), new Color(1f, 0.8f, 0.1f));
+            CreateReserveStones(4, stonesPerPlayer, new Vector3(P4_X + ox, 0, 0), p4Stones, false, 1);
         }
     }
 
@@ -65,7 +77,7 @@ public class StoneReserveManager : MonoBehaviour
         MeshRenderer r = bgLayer.GetComponent<MeshRenderer>();
         Shader s = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
         Material m = new Material(s);
-        m.SetColor("_BaseColor", outlineColor * 0.15f);
+        m.SetColor("_BaseColor", outlineColor * 0.4f); // İç kısmı daha belirgin yap (siyah mıknatısla karışmasın)
         m.SetFloat("_Smoothness", 0.1f);
         r.material = m;
 
@@ -82,13 +94,12 @@ public class StoneReserveManager : MonoBehaviour
         glowLayer.GetComponent<MeshRenderer>().material = glowMat;
     }
 
-    private void CreateReserveStones(int player, int count, Vector3 basePos, GameObject[] stoneArray, bool isHorizontal)
+    private void CreateReserveStones(int player, int count, Vector3 basePos, GameObject[] stoneArray, bool isHorizontal, int cols)
     {
         Color tintColor = GameManager.Instance.GetPlayerColor(player);
-
         for (int i = 0; i < count; i++)
         {
-            Vector3 slotPos = GetSlotPosition(i, count, basePos, isHorizontal);
+            Vector3 slotPos = GetSlotPosition(i, count, basePos, isHorizontal, cols);
             slotPos.x += Random.Range(-0.05f, 0.05f);
             slotPos.z += Random.Range(-0.05f, 0.05f);
 
@@ -98,9 +109,8 @@ public class StoneReserveManager : MonoBehaviour
         }
     }
 
-    private Vector3 GetSlotPosition(int slotIdx, int totalSlots, Vector3 basePos, bool isHorizontal)
+    private Vector3 GetSlotPosition(int slotIdx, int totalSlots, Vector3 basePos, bool isHorizontal, int cols)
     {
-        int cols = isHorizontal ? COLS_HORIZONTAL : COLS_VERTICAL;
         int totalRows = Mathf.CeilToInt(totalSlots / (float)cols);
         float totalWidth = (cols - 1) * COL_SPACING;
         float totalHeight = (totalRows - 1) * ROW_SPACING;
@@ -199,28 +209,25 @@ public class StoneReserveManager : MonoBehaviour
         var array = GetArrayForPlayer(player);
         if (array == null) return;
 
-        bool isHorizontal = (player == 1 || player == 2);
+        bool isHorizontal = (player == 1 || player == 3);
+        int cols = isHorizontal ? 6 : (GameManager.Instance.totalPlayers.Value == 3 && player == 2 ? 2 : 1);
+        float ox = BoardSetup.boardOffset.x;
         Vector3 basePos = Vector3.zero;
-        if (player == 1) basePos = new Vector3(0, 0, P1_Z);
-        else if (player == 2) basePos = new Vector3(0, 0, P2_Z);
-        else if (player == 3) basePos = new Vector3(P3_X, 0, 0);
-        else if (player == 4) basePos = new Vector3(P4_X, 0, 0);
+        if (player == 1) basePos = new Vector3(ox, 0, P1_Z);       // Mavi
+        else if (player == 2) basePos = new Vector3(P3_X + (GameManager.Instance.totalPlayers.Value == 3 ? -0.3f : 0f) + ox, 0, 0); // Yeşil
+        else if (player == 3) basePos = new Vector3(ox, 0, P2_Z);  // Kırmızı
+        else if (player == 4) basePos = new Vector3(P4_X + ox, 0, 0); // Sarı
 
         Color tint = GameManager.Instance.GetPlayerColor(player);
 
         int emptySlot = -1;
         for (int i = 0; i < array.Length; i++)
         {
-            if (array[i] == null)
-            {
-                emptySlot = i;
-                break;
-            }
+            if (array[i] == null) { emptySlot = i; break; }
         }
+        if (emptySlot == -1) return;
 
-        if (emptySlot == -1) return; 
-
-        Vector3 slotPos = GetSlotPosition(emptySlot, array.Length, basePos, isHorizontal);
+        Vector3 slotPos = GetSlotPosition(emptySlot, array.Length, basePos, isHorizontal, cols);
         slotPos.x += Random.Range(-0.02f, 0.02f);
         slotPos.z += Random.Range(-0.02f, 0.02f);
 

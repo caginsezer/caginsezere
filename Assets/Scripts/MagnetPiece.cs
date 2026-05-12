@@ -8,9 +8,9 @@ using System.Collections.Generic;
 public class MagnetPiece : NetworkBehaviour
 {
     [Header("Manyetik Özellikler")]
-    public float attractionRadius = 2.0f;
-    public float magneticForce = 15f;
-    public float maxMagneticForce = 40f;
+    public float attractionRadius = 1.4f;   // %30 azaltıldı (2.0 → 1.4)
+    public float magneticForce = 10.5f;      // %30 azaltıldı (15 → 10.5)
+    public float maxMagneticForce = 28f;     // %30 azaltıldı (40 → 28)
 
     [Header("Durum")]
     public NetworkVariable<int> ownerPlayer = new NetworkVariable<int>();
@@ -102,10 +102,10 @@ public class MagnetPiece : NetworkBehaviour
         float startX = target.x;
         float startZ = target.z;
 
-        if (playerNumber == 1) startZ = -5.5f;
-        else if (playerNumber == 2) startZ = 5.5f;
-        else if (playerNumber == 3) startX = -4.5f;
-        else if (playerNumber == 4) startX = 4.5f;
+        if (playerNumber == 1) startZ = -5.5f;       // Mavi: alttan
+        else if (playerNumber == 2) startX = -4.5f;  // Yeşil: soldan
+        else if (playerNumber == 3) startZ = 5.5f;   // Kırmızı: üstten
+        else if (playerNumber == 4) startX = 4.5f;   // Sarı: sağdan
 
         transform.position = new Vector3(startX, target.y, startZ);
         isAnimatingSlide = true;

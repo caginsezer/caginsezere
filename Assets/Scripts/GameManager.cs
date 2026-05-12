@@ -8,9 +8,9 @@ public class GameManager : NetworkBehaviour
     public static GameManager Instance { get; private set; }
 
     [Header("Oyun Ayarları")]
-    public int magnetsPerPlayer = 18;
+    public int magnetsPerPlayer = 12;      // 2 kişilik oyun için 12
     public float attractionCheckDelay = 0.5f;
-    public float clusterDistance = 1.1f;
+    public float clusterDistance = 0.77f;   // %30 azaltıldı (1.1 → 0.77)
     public float maxTurnTime = 10f;
 
     public enum GameState { MainMenu, WaitingForPlacement, CheckingAttraction, GameOver }
@@ -37,7 +37,7 @@ public class GameManager : NetworkBehaviour
         if (Instance == null)
         {
             Instance = this;
-            magnetsPerPlayer = 18; 
+            magnetsPerPlayer = 12; 
             maxTurnTime = 10f;
             playerRemainingMagnets = new NetworkList<int>();
             playerScores = new NetworkList<int>();
@@ -83,7 +83,15 @@ public class GameManager : NetworkBehaviour
         // Sunucu kendisi olduğunda atlat (host)
         if (clientId == NetworkManager.Singleton.LocalClientId) return;
         
-        // Oyun zaten başlamışsa, yeni client'a başlatma komutu gönder
+        // FİX: Seçilen moddaki oyuncu sayısı dolduğunda oyunu başlat (2, 3 veya 4)
+        if (NetworkManager.Singleton.ConnectedClientsList.Count == totalPlayers.Value && currentState.Value == GameState.MainMenu)
+        {
+            Debug.Log($"[GameManager] Gerekli oyuncu sayısı ({totalPlayers.Value}) doldu! Oyun başlatılıyor...");
+            StartGameFromMenu(totalPlayers.Value);
+            return;
+        }
+
+        // Oyun zaten başlamışsa (geç katılım veya 3+ oyuncu), yeni client'a başlatma komutu gönder
         if (currentState.Value != GameState.MainMenu)
         {
             Debug.Log($"[GameManager] Yeni client bağlandı (ID: {clientId}), ona oyun durumunu gönderiyorum.");
@@ -149,15 +157,22 @@ public class GameManager : NetworkBehaviour
     {
         if (!IsServer) return;
         
+        // Oyuncu sayısına göre taş miktarını ayarla
+        if (playerCount == 2) magnetsPerPlayer = 12;
+        else if (playerCount == 3) magnetsPerPlayer = 8;
+        else magnetsPerPlayer = 6;
+
         totalPlayers.Value = playerCount;
         currentState.Value = GameState.WaitingForPlacement;
 
-        StartNewGameClientRpc(playerCount);
+        StartNewGameClientRpc(playerCount, magnetsPerPlayer);
     }
 
     [ClientRpc]
-    private void StartNewGameClientRpc(int playerCount)
+    private void StartNewGameClientRpc(int playerCount, int magnetsCount)
     {
+        magnetsPerPlayer = magnetsCount;
+
         var reserveMgr = FindAnyObjectByType<StoneReserveManager>();
         if (reserveMgr != null)
         {
@@ -172,6 +187,10 @@ public class GameManager : NetworkBehaviour
 
         FindAnyObjectByType<UIManager>()?.ShowGameUI();
         AudioManager.Instance?.Play(AudioManager.SoundType.GameAmbiance);
+        
+        // FİX: Oyun başladığında tüm ekranlarda ana menüyü gizle
+        GameObject menuCanvas = GameObject.Find("MainMenuCanvas");
+        if (menuCanvas != null) menuCanvas.SetActive(false);
         
         // Sadece server silsin
         if (IsServer)
@@ -402,10 +421,17 @@ public class GameManager : NetworkBehaviour
     {
         if (!IsServer) return;
         
-        int nextPlayer = currentPlayer.Value + 1;
-        if (nextPlayer > totalPlayers.Value) nextPlayer = 1;
-        
-        currentPlayer.Value = nextPlayer;
+        if (totalPlayers.Value == 2)
+        {
+            // 2 kişilikte P1 (Alt) vs P3 (Üst)
+            currentPlayer.Value = (currentPlayer.Value == 1) ? 3 : 1;
+        }
+        else
+        {
+            int next = currentPlayer.Value + 1;
+            if (next > totalPlayers.Value) next = 1;
+            currentPlayer.Value = next;
+        }
         currentState.Value = GameState.WaitingForPlacement;
         currentTurnTime.Value = maxTurnTime;
 
@@ -418,10 +444,10 @@ public class GameManager : NetworkBehaviour
     {
         switch(player)
         {
-            case 1: return new Color(0.1f, 0.85f, 1f, 1f); // Mavi (Alt)
-            case 2: return new Color(1f, 0.1f, 0.1f, 1f); // Kırmızı (Üst)
-            case 3: return new Color(0.2f, 1f, 0.2f, 1f); // Yeşil (Sol)
-            case 4: return new Color(1f, 0.8f, 0.1f, 1f); // Sarı (Sağ)
+            case 1: return new Color(0.1f, 0.85f, 1f, 1f);  // Mavi (Alt)
+            case 2: return new Color(0.2f, 1f, 0.2f, 1f);   // Yeşil (Sol)
+            case 3: return new Color(1f, 0.1f, 0.1f, 1f);   // Kırmızı (Üst)
+            case 4: return new Color(1f, 0.8f, 0.1f, 1f);   // Sarı (Sağ)
             default: return Color.white;
         }
     }

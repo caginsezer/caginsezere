@@ -57,8 +57,12 @@ public class PlacementController : MonoBehaviour
         }
         else
         {
-            // İstemciler sadece kendi ID'lerine ait taşları oynatabilir
-            localPlayerID = (int)NetworkManager.Singleton.LocalClientId + 1;
+            // İstemciler için ID eşleşmesi
+            int clientId = (int)NetworkManager.Singleton.LocalClientId;
+            if (GameManager.Instance.totalPlayers.Value == 2)
+                localPlayerID = (clientId == 0) ? 1 : 3; // 2 kişilikte Host=P1, Client=P3
+            else
+                localPlayerID = clientId + 1;
         }
 
         if (GameManager.Instance.currentState.Value != GameManager.GameState.WaitingForPlacement || 
@@ -122,7 +126,7 @@ public class PlacementController : MonoBehaviour
         {
             if (!StoneReserveManager.Instance.TryConsumeSpecificStone(localPlayerID, hitStone))
                 return;
-            spawnPos = new Vector3(hitStone.transform.position.x, 0.25f, hitStone.transform.position.z);
+            spawnPos = new Vector3(hitStone.transform.position.x, 0.6f, hitStone.transform.position.z);
         }
         else
         {
@@ -130,41 +134,18 @@ public class PlacementController : MonoBehaviour
             if (worldPos == Vector3.positiveInfinity) return;
 
             bool inPanel = false;
-            if (localPlayerID == 1 && worldPos.z < -PANEL_THRESHOLD) inPanel = true;
-            else if (localPlayerID == 2 && worldPos.z > PANEL_THRESHOLD) inPanel = true;
-            else if (localPlayerID == 3 && worldPos.x < -PANEL_THRESHOLD_X) inPanel = true;
-            else if (localPlayerID == 4 && worldPos.x > PANEL_THRESHOLD_X) inPanel = true;
+            if (localPlayerID == 1 && worldPos.z < -PANEL_THRESHOLD) inPanel = true;      // Alt (Mavi)
+            else if (localPlayerID == 3 && worldPos.z > PANEL_THRESHOLD) inPanel = true;  // Üst (Kırmızı)
+            else if (localPlayerID == 2 && worldPos.x < -PANEL_THRESHOLD_X) inPanel = true; // Sol (Yeşil)
+            else if (localPlayerID == 4 && worldPos.x > PANEL_THRESHOLD_X) inPanel = true; // Sağ (Sarı)
 
             if (!inPanel) return;
 
             StoneReserveManager.Instance.TryConsumeStone(localPlayerID);
-            spawnPos = new Vector3(worldPos.x, 0.25f, worldPos.z);
+            spawnPos = new Vector3(worldPos.x, 0.6f, worldPos.z);
         }
 
         draggedStone = MagnetPiece.CreatePreviewMagnet(spawnPos, localPlayerID);
-
-        if (handCursorTex != null)
-        {
-            handCursorObj = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            handCursorObj.name = "DragHandCursor";
-            Destroy(handCursorObj.GetComponent<Collider>());
-            handCursorObj.transform.SetParent(draggedStone.transform, false);
-            handCursorObj.transform.localPosition = new Vector3(0.35f, 0.4f, -0.35f);
-            handCursorObj.transform.localRotation = Quaternion.Euler(90f, 0f, 45f);
-            handCursorObj.transform.localScale = new Vector3(0.6f, 0.6f, 0.6f);
-
-            Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Transparent") ?? Shader.Find("Standard");
-            Material mat = new Material(unlitShader);
-            mat.mainTexture = handCursorTex;
-            mat.SetFloat("_Surface", 1);
-            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            mat.SetInt("_ZWrite", 0);
-            mat.renderQueue = 3500;
-            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            mat.SetOverrideTag("RenderType", "Transparent");
-            handCursorObj.GetComponent<MeshRenderer>().material = mat;
-        }
 
         isDragging = true;
         draggingPlayerID = localPlayerID;
@@ -179,19 +160,13 @@ public class PlacementController : MonoBehaviour
         Vector3 worldPos = GetWorldPoint(screenPos);
         if (worldPos == Vector3.positiveInfinity) return;
 
-        draggedStone.transform.position = new Vector3(worldPos.x, 0.25f, worldPos.z);
+        draggedStone.transform.position = new Vector3(worldPos.x, 0.6f, worldPos.z);
 
         bool inside = boardSetup.IsWithinBounds(worldPos);
         if (draggedStone.meshRenderer != null)
         {
             Color gl = inside ? GameManager.Instance.GetPlayerColor(draggingPlayerID) * 1.5f : Color.red * 0.5f;
             draggedStone.meshRenderer.material.SetColor("_EmissionColor", gl);
-        }
-
-        if (handCursorObj != null)
-        {
-            float bounce = Mathf.Sin(Time.time * 6f) * 0.05f;
-            handCursorObj.transform.localPosition = new Vector3(0.35f, 0.4f, -0.35f + bounce);
         }
     }
 
@@ -217,7 +192,6 @@ public class PlacementController : MonoBehaviour
             StoneReserveManager.Instance?.ReturnStone(localPlayerID);
         }
 
-        if (handCursorObj != null) Destroy(handCursorObj);
         draggedStone = null;
         isDragging = false;
     }

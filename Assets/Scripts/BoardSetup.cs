@@ -33,6 +33,8 @@ public class BoardSetup : MonoBehaviour
         return new Material(unlitShader);
     }
 
+    public static Vector3 boardOffset = Vector3.zero;
+
     public void CreateBoard(int playerCount = 2)
     {
         // Temizle
@@ -40,12 +42,19 @@ public class BoardSetup : MonoBehaviour
             Destroy(child.gameObject);
         }
 
+        // 3 kişilikte oyun alanını sağa kaydır, 4 kişilikte ortala
+        if (playerCount == 3)
+            boardOffset = new Vector3(2.0f, 0, 0);
+        else
+            boardOffset = Vector3.zero;
+
+        transform.position = boardOffset;
+
         CreateTrackRing();
         CreatePlayingField();
         CreateRopeBoundary(playerCount);
         CreateFloor();
         CreatePhysicalBoundary();
-        // CreateParticles(); // Performans için devre dışı bırakıldı
     }
 
     private void CreateTrackRing()
@@ -53,7 +62,7 @@ public class BoardSetup : MonoBehaviour
         GameObject trackObj = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         trackObj.name = "TrackRing";
         trackObj.transform.SetParent(transform, false);
-        trackObj.transform.position = new Vector3(0, -0.01f, 0); 
+        trackObj.transform.localPosition = new Vector3(0, -0.01f, 0); 
         trackObj.transform.localScale = new Vector3((boardRadiusX + 0.3f) * 2, 0.04f, (boardRadiusZ + 0.3f) * 2);
 
         MeshRenderer renderer = trackObj.GetComponent<MeshRenderer>();
@@ -66,7 +75,7 @@ public class BoardSetup : MonoBehaviour
         GameObject boardObject = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         boardObject.name = "GameBoard";
         boardObject.transform.SetParent(transform, false);
-        boardObject.transform.position = Vector3.zero;
+        boardObject.transform.localPosition = Vector3.zero;
         boardObject.transform.localScale = new Vector3(boardRadiusX * 2, 0.05f, boardRadiusZ * 2);
 
         MeshRenderer renderer = boardObject.GetComponent<MeshRenderer>();
@@ -109,7 +118,7 @@ public class BoardSetup : MonoBehaviour
     {
         GameObject arcObj = new GameObject(name);
         arcObj.transform.SetParent(transform, false);
-        arcObj.transform.position = new Vector3(0, ropeHeight + 0.05f, 0);
+        arcObj.transform.localPosition = new Vector3(0, ropeHeight + 0.05f, 0);
 
         LineRenderer lr = arcObj.AddComponent<LineRenderer>();
         int segments = ropeSegments / 2;
@@ -117,7 +126,7 @@ public class BoardSetup : MonoBehaviour
         lr.startWidth = 0.20f;
         lr.endWidth = 0.20f;
         lr.loop = false;
-        lr.useWorldSpace = true;
+        lr.useWorldSpace = false;
 
         Material mat = CreateUnlitMaterial();
         mat.SetColor("_BaseColor", emitColor);
@@ -134,7 +143,7 @@ public class BoardSetup : MonoBehaviour
             float angle = startAngle + (i * angleStep);
             float x = Mathf.Cos(angle) * adjX;
             float z = Mathf.Sin(angle) * adjZ;
-            lr.SetPosition(i, new Vector3(x, ropeHeight + 0.06f, z));
+            lr.SetPosition(i, new Vector3(x, 0.06f, z));
         }
     }
 
@@ -142,13 +151,13 @@ public class BoardSetup : MonoBehaviour
     {
         GameObject lineObj = new GameObject("DivideLine");
         lineObj.transform.SetParent(transform, false);
-        lineObj.transform.position = new Vector3(0, ropeHeight + 0.05f, 0);
+        lineObj.transform.localPosition = new Vector3(0, ropeHeight + 0.05f, 0);
 
         LineRenderer lr = lineObj.AddComponent<LineRenderer>();
         lr.positionCount = 2;
         lr.startWidth = 0.08f;
         lr.endWidth = 0.08f;
-        lr.useWorldSpace = true;
+        lr.useWorldSpace = false;
 
         Material mat = CreateUnlitMaterial();
         mat.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.3f));
@@ -163,13 +172,13 @@ public class BoardSetup : MonoBehaviour
 
         if (horizontal)
         {
-            lr.SetPosition(0, new Vector3(-boardRadiusX, ropeHeight + 0.06f, 0));
-            lr.SetPosition(1, new Vector3(boardRadiusX, ropeHeight + 0.06f, 0));
+            lr.SetPosition(0, new Vector3(-boardRadiusX, 0.06f, 0));
+            lr.SetPosition(1, new Vector3(boardRadiusX, 0.06f, 0));
         }
         else
         {
-            lr.SetPosition(0, new Vector3(0, ropeHeight + 0.06f, -boardRadiusZ));
-            lr.SetPosition(1, new Vector3(0, ropeHeight + 0.06f, boardRadiusZ));
+            lr.SetPosition(0, new Vector3(0, 0.06f, -boardRadiusZ));
+            lr.SetPosition(1, new Vector3(0, 0.06f, boardRadiusZ));
         }
     }
 
@@ -178,7 +187,7 @@ public class BoardSetup : MonoBehaviour
         GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
         floor.name = "TableFloor";
         floor.transform.SetParent(transform, false);
-        floor.transform.position = new Vector3(0, -0.4f, 0);
+        floor.transform.localPosition = new Vector3(0, -0.4f, 0);
         floor.transform.localScale = new Vector3(4, 1, 4);
 
         MeshRenderer renderer = floor.GetComponent<MeshRenderer>();
@@ -213,7 +222,7 @@ public class BoardSetup : MonoBehaviour
     {
         GameObject boundaryParent = new GameObject("PhysicalBoundary");
         boundaryParent.transform.SetParent(transform, false);
-        boundaryParent.transform.position = Vector3.zero;
+        boundaryParent.transform.localPosition = Vector3.zero;
 
         int colliderCount = 32;
         float adjX = boardRadiusX - 0.05f;
@@ -232,8 +241,8 @@ public class BoardSetup : MonoBehaviour
             float lookAngle = Mathf.Atan2(tangent.x, tangent.z) * Mathf.Rad2Deg;
 
             GameObject wall = new GameObject($"Wall_{i}");
-            wall.transform.position = pos;
-            wall.transform.rotation = Quaternion.Euler(0, lookAngle, 0);
+            wall.transform.localPosition = pos;
+            wall.transform.localRotation = Quaternion.Euler(0, lookAngle, 0);
             wall.transform.parent = boundaryParent.transform;
 
             BoxCollider col = wall.AddComponent<BoxCollider>();
@@ -290,8 +299,8 @@ public class BoardSetup : MonoBehaviour
 
     public bool IsWithinBounds(Vector3 position)
     {
-        float localX = position.x;
-        float localZ = position.z;
+        float localX = position.x - boardOffset.x;
+        float localZ = position.z - boardOffset.z;
         float a = boardRadiusX - 0.2f;
         float b = boardRadiusZ - 0.2f;
         return (localX * localX) / (a * a) + (localZ * localZ) / (b * b) < 1.0f;

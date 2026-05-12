@@ -18,12 +18,12 @@ public class UIManager : MonoBehaviour
     private float pulseTime = 0f;
     private int activePlayer = 1;
 
-    // Oyuncu renkleri
+    // Oyuncu renkleri (GameManager ile aynı sıra)
     private readonly Color[] playerColors = new Color[] {
-        new Color(0.1f, 0.85f, 1f),   // P1 Mavi
-        new Color(1f, 0.25f, 0.25f),   // P2 Kırmızı
-        new Color(0.2f, 1f, 0.3f),     // P3 Yeşil
-        new Color(1f, 0.75f, 0.1f)     // P4 Sarı
+        new Color(0.1f, 0.85f, 1f),   // P1 Mavi (Alt)
+        new Color(0.2f, 1f, 0.2f),     // P2 Yeşil (Sol)
+        new Color(1f, 0.1f, 0.1f),     // P3 Kırmızı (Üst)
+        new Color(1f, 0.8f, 0.1f)       // P4 Sarı (Sağ)
     };
 
     public void Initialize()
@@ -65,22 +65,22 @@ public class UIManager : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         canvasObj.AddComponent<GraphicRaycaster>();
 
-        // ========== ALT PANEL (Player 1) ==========
+        // ========== ALT PANEL (Player 1 - Mavi) ==========
         CreateCompactPanel(0, 
             new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
             new Vector2(0, 0), new Vector2(0, 75));
 
-        // ========== ÜST PANEL (Player 2) ==========
-        CreateCompactPanel(1, 
-            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-            new Vector2(0, -75), new Vector2(0, 0));
-
-        // ========== SOL PANEL (Player 3) ==========
-        CreateCompactSidePanel(2,
+        // ========== SOL PANEL (Player 2 - Yeşil) ==========
+        CreateCompactSidePanel(1,
             new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
             new Vector2(0, 80), new Vector2(55, -80));
 
-        // ========== SAĞ PANEL (Player 4) ==========
+        // ========== ÜST PANEL (Player 3 - Kırmızı) ==========
+        CreateCompactPanel(2, 
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+            new Vector2(0, -75), new Vector2(0, 0));
+
+        // ========== SAĞ PANEL (Player 4 - Sarı) ==========
         CreateCompactSidePanel(3,
             new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f),
             new Vector2(-55, 80), new Vector2(0, -80));
@@ -96,7 +96,7 @@ public class UIManager : MonoBehaviour
 
     private void CreateCompactPanel(int idx, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 offsetMin, Vector2 offsetMax)
     {
-        string[] names = { "P1 ▼", "P2 ▲", "P3 ◄", "P4 ►" };
+        string[] names = { "P1 ▼", "P2 ►", "P3 ▲", "P4 ◄" };
         Color c = playerColors[idx];
 
         GameObject panel = new GameObject($"Player{idx+1}Panel");
@@ -185,10 +185,10 @@ public class UIManager : MonoBehaviour
         Image accentImg = accent.AddComponent<Image>();
         accentImg.color = c;
         RectTransform acRt = accent.GetComponent<RectTransform>();
-        if (idx == 2) { // Sol -> accent sağda
+        if (idx == 1) { // Sol panel (Yeşil) -> accent sağda
             acRt.anchorMin = new Vector2(1, 0); acRt.anchorMax = Vector2.one;
             acRt.offsetMin = new Vector2(-3, 0); acRt.offsetMax = Vector2.zero;
-        } else { // Sağ -> accent solda
+        } else { // Sağ panel (Sarı idx==3) -> accent solda
             acRt.anchorMin = Vector2.zero; acRt.anchorMax = new Vector2(0, 1);
             acRt.offsetMin = Vector2.zero; acRt.offsetMax = new Vector2(3, 0);
         }
@@ -401,7 +401,12 @@ public class UIManager : MonoBehaviour
         for (int i = 0; i < 4; i++)
         {
             if (playerPanelObjs[i] != null)
-                playerPanelObjs[i].SetActive(i < total);
+            {
+                if (total == 2)
+                    playerPanelObjs[i].SetActive(i == 0 || i == 2); // 2 kişilikte P1 ve P3
+                else
+                    playerPanelObjs[i].SetActive(i < total);
+            }
         }
     }
 
