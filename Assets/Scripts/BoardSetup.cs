@@ -96,12 +96,13 @@ public class BoardSetup : MonoBehaviour
         }
         else if (playerCount == 3)
         {
-            CreateNeonArc("NeonGlow_P1_Bottom", new Color(0.1f, 0.85f, 1f), 1.33f * Mathf.PI, 1.66f * Mathf.PI);
-            CreateNeonArc("NeonGlow_P2_Top", new Color(1f, 0.1f, 0.1f), 0.33f * Mathf.PI, 0.66f * Mathf.PI);
-            CreateNeonArc("NeonGlow_P3_Left", new Color(0.2f, 1f, 0.2f), 0.66f * Mathf.PI, 1.33f * Mathf.PI);
-            // Çizgiler karmaşık olabilir, bu yüzden şimdilik merkezde + çizelim
-            CreateDivideLine(true);
-            CreateDivideLine(false);
+            CreateNeonArc("NeonGlow_P3_Top", new Color(1f, 0.1f, 0.1f), 0.166f * Mathf.PI, 0.833f * Mathf.PI);
+            CreateNeonArc("NeonGlow_P2_Left", new Color(0.2f, 1f, 0.2f), 0.833f * Mathf.PI, 1.5f * Mathf.PI);
+            CreateNeonArc("NeonGlow_P1_Bottom", new Color(0.1f, 0.85f, 1f), 1.5f * Mathf.PI, 2.166f * Mathf.PI);
+            
+            CreateDivideLineFromCenter(0.166f * Mathf.PI);
+            CreateDivideLineFromCenter(0.833f * Mathf.PI);
+            CreateDivideLineFromCenter(1.5f * Mathf.PI);
         }
         else
         {
@@ -180,6 +181,33 @@ public class BoardSetup : MonoBehaviour
             lr.SetPosition(0, new Vector3(0, 0.06f, -boardRadiusZ));
             lr.SetPosition(1, new Vector3(0, 0.06f, boardRadiusZ));
         }
+    }
+
+    private void CreateDivideLineFromCenter(float angle)
+    {
+        GameObject lineObj = new GameObject("DivideLineCenter");
+        lineObj.transform.SetParent(transform, false);
+        lineObj.transform.localPosition = new Vector3(0, ropeHeight + 0.05f, 0);
+
+        LineRenderer lr = lineObj.AddComponent<LineRenderer>();
+        lr.positionCount = 2;
+        lr.startWidth = 0.08f;
+        lr.endWidth = 0.08f;
+        lr.useWorldSpace = false;
+
+        Material mat = CreateUnlitMaterial();
+        mat.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.3f));
+        mat.SetFloat("_Surface", 1);
+        mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        mat.SetInt("_ZWrite", 0);
+        mat.renderQueue = 3000;
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.SetOverrideTag("RenderType", "Transparent");
+        lr.material = mat;
+
+        lr.SetPosition(0, new Vector3(0, 0.06f, 0)); // Merkez
+        lr.SetPosition(1, new Vector3(Mathf.Cos(angle) * boardRadiusX, 0.06f, Mathf.Sin(angle) * boardRadiusZ));
     }
 
     private void CreateFloor()

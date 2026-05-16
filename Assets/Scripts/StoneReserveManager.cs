@@ -33,15 +33,18 @@ public class StoneReserveManager : MonoBehaviour
         // 3 kişilikte sağa kayar, 2 ve 4 kişilikte ortada kalır
         float ox = (playerCount == 3) ? 1.5f : 0f;
         
+        int hCols = (stonesPerPlayer >= 12) ? 6 : ((stonesPerPlayer >= 10) ? 5 : ((stonesPerPlayer >= 7) ? 4 : 3));
+        float bgWidth = hCols * 0.8f;
+
         // Oyuncu 1: Mavi (Alt)
         p1Stones = new GameObject[stonesPerPlayer];
-        CreateSideBackground(1, new Vector3(ox, -0.05f, P1_Z), new Vector3(4.8f, 0.05f, 2.6f), new Color(0.1f, 0.85f, 1f));
-        CreateReserveStones(1, stonesPerPlayer, new Vector3(ox, 0, P1_Z), p1Stones, true, 6);
+        CreateSideBackground(1, new Vector3(ox, -0.05f, P1_Z), new Vector3(bgWidth, 0.05f, 2.6f), new Color(0.1f, 0.85f, 1f));
+        CreateReserveStones(1, stonesPerPlayer, new Vector3(ox, 0, P1_Z), p1Stones, true, hCols);
 
         // Oyuncu 3: Kırmızı (Üst) - 2, 3 ve 4 kişilikte her zaman var
         p3Stones = new GameObject[stonesPerPlayer];
-        CreateSideBackground(3, new Vector3(ox, -0.05f, P2_Z), new Vector3(4.8f, 0.05f, 2.6f), new Color(1f, 0.1f, 0.1f));
-        CreateReserveStones(3, stonesPerPlayer, new Vector3(ox, 0, P2_Z), p3Stones, true, 6);
+        CreateSideBackground(3, new Vector3(ox, -0.05f, P2_Z), new Vector3(bgWidth, 0.05f, 2.6f), new Color(1f, 0.1f, 0.1f));
+        CreateReserveStones(3, stonesPerPlayer, new Vector3(ox, 0, P2_Z), p3Stones, true, hCols);
 
         if (playerCount == 2) p2Stones = null; // 2 kişilikte yeşil yok
 
@@ -118,7 +121,7 @@ public class StoneReserveManager : MonoBehaviour
         int row = slotIdx / cols;
         int col = slotIdx % cols;
 
-        float offsetX = (row % 2 == 0) ? 0f : (COL_SPACING * 0.45f);
+        float offsetX = isHorizontal ? ((row % 2 == 0) ? 0f : (COL_SPACING * 0.45f)) : 0f;
 
         if (isHorizontal)
         {
@@ -204,13 +207,51 @@ public class StoneReserveManager : MonoBehaviour
         return false;
     }
 
+    public int GetStoneIndex(int player, GameObject stoneObj)
+    {
+        var array = GetArrayForPlayer(player);
+        if (array == null) return -1;
+        for (int i = 0; i < array.Length; i++)
+        {
+            if (array[i] == stoneObj) return i;
+        }
+        return -1;
+    }
+
+    public int GetTopStoneIndex(int player)
+    {
+        var array = GetArrayForPlayer(player);
+        if (array == null) return -1;
+        for (int i = array.Length - 1; i >= 0; i--)
+        {
+            if (array[i] != null) return i;
+        }
+        return -1;
+    }
+
+    public bool TryConsumeStoneAt(int player, int slotIndex)
+    {
+        var array = GetArrayForPlayer(player);
+        if (array == null || slotIndex < 0 || slotIndex >= array.Length) return false;
+        
+        if (array[slotIndex] != null)
+        {
+            GameObject top = array[slotIndex];
+            array[slotIndex] = null;
+            Destroy(top);
+            return true;
+        }
+        return false;
+    }
+
     public void ReturnStone(int player)
     {
         var array = GetArrayForPlayer(player);
         if (array == null) return;
 
         bool isHorizontal = (player == 1 || player == 3);
-        int cols = isHorizontal ? 6 : (GameManager.Instance.totalPlayers.Value == 3 && player == 2 ? 2 : 1);
+        int hCols = (array.Length >= 12) ? 6 : ((array.Length >= 10) ? 5 : ((array.Length >= 7) ? 4 : 3));
+        int cols = isHorizontal ? hCols : (GameManager.Instance.totalPlayers.Value == 3 && player == 2 ? 2 : 1);
         float ox = BoardSetup.boardOffset.x;
         Vector3 basePos = Vector3.zero;
         if (player == 1) basePos = new Vector3(ox, 0, P1_Z);       // Mavi

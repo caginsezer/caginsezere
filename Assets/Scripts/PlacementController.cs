@@ -12,6 +12,7 @@ public class PlacementController : MonoBehaviour
     private MagnetPiece draggedStone = null;
     private bool isDragging = false;
     private int draggingPlayerID = 0;
+    private int draggingSlotIndex = -1;
 
     private const float PANEL_THRESHOLD = 3.6f; // Dikey eksen sınırı
     private const float PANEL_THRESHOLD_X = 2.8f; // Yatay eksen sınırı
@@ -90,7 +91,7 @@ public class PlacementController : MonoBehaviour
         {
             MoveDraggedStone(screenPos);
         }
-        else if (pointer.press.wasReleasedThisFrame && isDragging)
+        else if (!pointer.press.isPressed && isDragging)
         {
             TryDropStone(screenPos, localPlayerID);
         }
@@ -98,6 +99,8 @@ public class PlacementController : MonoBehaviour
 
     private void TryStartDrag(Vector2 screenPos, int localPlayerID)
     {
+        if (isDragging) CancelDrag();
+
         if (UnityEngine.EventSystems.EventSystem.current != null &&
             UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
             return;
@@ -121,9 +124,11 @@ public class PlacementController : MonoBehaviour
         }
 
         Vector3 spawnPos = Vector3.zero;
+        int slotIndex = -1;
 
         if (hitStone != null)
         {
+            slotIndex = StoneReserveManager.Instance.GetStoneIndex(localPlayerID, hitStone);
             if (!StoneReserveManager.Instance.TryConsumeSpecificStone(localPlayerID, hitStone))
                 return;
             spawnPos = new Vector3(hitStone.transform.position.x, 0.6f, hitStone.transform.position.z);
@@ -141,6 +146,7 @@ public class PlacementController : MonoBehaviour
 
             if (!inPanel) return;
 
+            slotIndex = StoneReserveManager.Instance.GetTopStoneIndex(localPlayerID);
             StoneReserveManager.Instance.TryConsumeStone(localPlayerID);
             spawnPos = new Vector3(worldPos.x, 0.6f, worldPos.z);
         }
@@ -149,6 +155,7 @@ public class PlacementController : MonoBehaviour
 
         isDragging = true;
         draggingPlayerID = localPlayerID;
+        draggingSlotIndex = slotIndex;
 
         AudioManager.Instance?.Play(AudioManager.SoundType.StonePick);
     }
@@ -181,7 +188,7 @@ public class PlacementController : MonoBehaviour
         {
             // Başarılı. Görsel önizlemeyi sil, ServerRpc yolla!
             Destroy(draggedStone.gameObject);
-            GameManager.Instance.TryPlaceStoneServerRpc(dropPos, localPlayerID);
+            GameManager.Instance.TryPlaceStoneServerRpc(dropPos, localPlayerID, draggingSlotIndex);
 
             AudioManager.Instance?.Play(AudioManager.SoundType.StonePlaced);
         }
@@ -194,6 +201,7 @@ public class PlacementController : MonoBehaviour
 
         draggedStone = null;
         isDragging = false;
+        draggingSlotIndex = -1;
     }
 
     private Vector3 GetWorldPoint(Vector2 screenPos)
@@ -220,6 +228,7 @@ public class PlacementController : MonoBehaviour
             draggedStone = null;
         }
         isDragging = false;
+        draggingSlotIndex = -1;
     }
 
     public void ResetPreview()

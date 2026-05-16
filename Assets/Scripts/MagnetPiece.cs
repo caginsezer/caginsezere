@@ -8,9 +8,9 @@ using System.Collections.Generic;
 public class MagnetPiece : NetworkBehaviour
 {
     [Header("Manyetik Özellikler")]
-    public float attractionRadius = 1.4f;   // %30 azaltıldı (2.0 → 1.4)
-    public float magneticForce = 10.5f;      // %30 azaltıldı (15 → 10.5)
-    public float maxMagneticForce = 28f;     // %30 azaltıldı (40 → 28)
+    public float attractionRadius = 0.85f;   // Daha da azaltıldı (0.95 -> 0.85)
+    public float magneticForce = 5.0f;       // Daha da azaltıldı (6.5 -> 5.0)
+    public float maxMagneticForce = 12f;     // Daha da azaltıldı (16 -> 12)
 
     [Header("Durum")]
     public NetworkVariable<int> ownerPlayer = new NetworkVariable<int>();

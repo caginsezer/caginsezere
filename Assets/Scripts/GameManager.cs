@@ -8,7 +8,7 @@ public class GameManager : NetworkBehaviour
     public static GameManager Instance { get; private set; }
 
     [Header("Oyun Ayarları")]
-    public int magnetsPerPlayer = 12;      // 2 kişilik oyun için 12
+    public int magnetsPerPlayer = 10;      // 2 kişilik oyun için 10
     public float attractionCheckDelay = 0.5f;
     public float clusterDistance = 0.77f;   // %30 azaltıldı (1.1 → 0.77)
     public float maxTurnTime = 10f;
@@ -37,7 +37,7 @@ public class GameManager : NetworkBehaviour
         if (Instance == null)
         {
             Instance = this;
-            magnetsPerPlayer = 12; 
+            magnetsPerPlayer = 10; 
             maxTurnTime = 10f;
             playerRemainingMagnets = new NetworkList<int>();
             playerScores = new NetworkList<int>();
@@ -158,9 +158,9 @@ public class GameManager : NetworkBehaviour
         if (!IsServer) return;
         
         // Oyuncu sayısına göre taş miktarını ayarla
-        if (playerCount == 2) magnetsPerPlayer = 12;
-        else if (playerCount == 3) magnetsPerPlayer = 8;
-        else magnetsPerPlayer = 6;
+        if (playerCount == 2) magnetsPerPlayer = 10;
+        else if (playerCount == 3) magnetsPerPlayer = 7;
+        else magnetsPerPlayer = 5;
 
         totalPlayers.Value = playerCount;
         currentState.Value = GameState.WaitingForPlacement;
@@ -220,31 +220,33 @@ public class GameManager : NetworkBehaviour
 
     private void Update()
     {
-        if (!IsServer) return;
-
         if (currentState.Value == GameState.WaitingForPlacement)
         {
-            currentTurnTime.Value -= Time.deltaTime;
-            float normalizedTime = Mathf.Clamp01(currentTurnTime.Value / maxTurnTime);
-            UpdateTimerClientRpc(normalizedTime);
-
-            if (currentTurnTime.Value <= 0)
+            if (IsServer)
             {
-                currentTurnTime.Value = 0;
-                UpdateTimerClientRpc(0);
-                SwitchTurn();
+                currentTurnTime.Value -= Time.deltaTime;
+                if (currentTurnTime.Value <= 0)
+                {
+                    currentTurnTime.Value = 0;
+                    SwitchTurn();
+                }
             }
+
+            // Tüm clientlar kendi yerel Timer barlarını günceller (Sonsuz ClientRpc spamını önler)
+            float normalizedTime = Mathf.Clamp01(currentTurnTime.Value / maxTurnTime);
+            OnTimerUpdated?.Invoke(normalizedTime);
         }
     }
 
     [ClientRpc]
     private void UpdateTimerClientRpc(float normalizedTime)
     {
-        OnTimerUpdated?.Invoke(normalizedTime);
+        // ARTIK KULLANILMIYOR: ClientRpc yerine NetworkVariable (currentTurnTime) kullanıyoruz
+        // OnTimerUpdated?.Invoke(normalizedTime);
     }
 
     [ServerRpc(RequireOwnership = false)]
-    public void TryPlaceStoneServerRpc(Vector3 dropPos, int playerID)
+    public void TryPlaceStoneServerRpc(Vector3 dropPos, int playerID, int slotIndex = -1)
     {
         if (currentState.Value != GameState.WaitingForPlacement) return;
         if (currentPlayer.Value != playerID) return;
@@ -261,11 +263,11 @@ public class GameManager : NetworkBehaviour
             // THEN ASSIGN NETWORK VARIABLES!
             magnet.ownerPlayer.Value = playerID;
 
-            OnMagnetPlaced(magnet);
+            OnMagnetPlaced(magnet, slotIndex);
         }
     }
 
-    public void OnMagnetPlaced(MagnetPiece magnet)
+    public void OnMagnetPlaced(MagnetPiece magnet, int slotIndex = -1)
     {
         if (!IsServer) return;
         if (currentState.Value != GameState.WaitingForPlacement) return;
@@ -281,14 +283,14 @@ public class GameManager : NetworkBehaviour
         }
 
         // TÜM CLIENT'LARA taş tüketme bildirimi gönder (görsel senkronizasyon)
-        ConsumeStoneClientRpc(currentPlayer.Value);
+        ConsumeStoneClientRpc(currentPlayer.Value, slotIndex);
 
         currentState.Value = GameState.CheckingAttraction;
         StartCoroutine(CheckAttractionsAfterDelay());
     }
 
     [ClientRpc]
-    private void ConsumeStoneClientRpc(int playerID)
+    private void ConsumeStoneClientRpc(int playerID, int slotIndex)
     {
         // Taşı koyan oyuncu zaten yerel olarak tüketmiş, tekrar silme
         // Diğer tüm clientlar (Host dahil) taşı tüketsin
@@ -302,7 +304,11 @@ public class GameManager : NetworkBehaviour
         }
         else
         {
-            localPlayerID = (int)NetworkManager.Singleton.LocalClientId + 1;
+            int clientId = (int)NetworkManager.Singleton.LocalClientId;
+            if (totalPlayers.Value == 2)
+                localPlayerID = (clientId == 0) ? 1 : 3;
+            else
+                localPlayerID = clientId + 1;
         }
         
         // Bu taşı koyan oyuncuysak, zaten yerel olarak tükettik, atla
@@ -311,7 +317,10 @@ public class GameManager : NetworkBehaviour
         var reserveMgr = FindAnyObjectByType<StoneReserveManager>();
         if (reserveMgr != null)
         {
-            reserveMgr.TryConsumeStone(playerID);
+            if (slotIndex != -1)
+                reserveMgr.TryConsumeStoneAt(playerID, slotIndex);
+            else
+                reserveMgr.TryConsumeStone(playerID);
         }
     }
 
