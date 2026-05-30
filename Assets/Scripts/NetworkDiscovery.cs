@@ -59,9 +59,14 @@ public class NetworkDiscovery : MonoBehaviour
             {
                 await _udpClient.SendAsync(bytes, bytes.Length, endPoint);
             }
+            catch (SocketException)
+            {
+                // Sessizce geç: Aktif bir ağ bağlantısı yoksa "No route to host" hatası verir, önemli değildir.
+            }
             catch (Exception e)
             {
-                Debug.LogWarning($"[Discovery] Yayın hatası: {e.Message}");
+                // Sadece diğer önemli hataları logla ama uyarı olarak değil (konsolu kirletmesin)
+                Debug.Log($"[Discovery] Yayın durumu: {e.Message}");
             }
             await Task.Delay((int)(BroadcastInterval * 1000));
         }
@@ -75,10 +80,21 @@ public class NetworkDiscovery : MonoBehaviour
         var dispatcher = UnityMainThreadDispatcher.Instance();
 
         _isScanning = true;
-        _udpClient = new UdpClient(DiscoveryPort);
-        
-        Task.Run(ScanLoop);
-        Debug.Log("[Discovery] Tarama başlatıldı...");
+        try
+        {
+            _udpClient = new UdpClient();
+            _udpClient.ExclusiveAddressUse = false;
+            _udpClient.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+            _udpClient.Client.Bind(new IPEndPoint(IPAddress.Any, DiscoveryPort));
+            
+            Task.Run(ScanLoop);
+            Debug.Log("[Discovery] Tarama başlatıldı...");
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[Discovery] Tarama başlatılamadı (Port meşgul olabilir): {e.Message}");
+            _isScanning = false;
+        }
     }
 
     public void StopScanning()

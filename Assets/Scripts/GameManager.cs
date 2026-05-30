@@ -204,7 +204,14 @@ public class GameManager : NetworkBehaviour
 
             for (int i = 0; i < 4; i++)
             {
-                playerRemainingMagnets[i] = i < playerCount ? magnetsPerPlayer : 0;
+                if (playerCount == 2)
+                {
+                    playerRemainingMagnets[i] = (i == 0 || i == 2) ? magnetsPerPlayer : 0;
+                }
+                else
+                {
+                    playerRemainingMagnets[i] = (i < playerCount) ? magnetsPerPlayer : 0;
+                }
                 playerScores[i] = 0;
             }
 
@@ -404,8 +411,11 @@ public class GameManager : NetworkBehaviour
 
     private bool CheckWinCondition()
     {
-        for (int i = 0; i < totalPlayers.Value; i++)
+        for (int i = 0; i < 4; i++)
         {
+            bool isActivePlayer = (totalPlayers.Value == 2) ? (i == 0 || i == 2) : (i < totalPlayers.Value);
+            if (!isActivePlayer) continue;
+
             if (playerRemainingMagnets[i] <= 0)
             {
                 currentState.Value = GameState.GameOver;

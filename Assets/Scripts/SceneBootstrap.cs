@@ -27,6 +27,7 @@ public class SceneBootstrap : MonoBehaviour
             if (msg.Contains("ALLOC_TEMP") || 
                 msg.Contains("unfreed allocations") ||
                 msg.Contains("diag-temp-memory") ||
+                msg.Contains("To Debug, run app with") ||
                 msg.Contains("RelayMessageError") ||
                 msg.Contains("Relay/Messages") ||
                 msg.Contains("sport.Relay.Rela"))
@@ -36,7 +37,7 @@ public class SceneBootstrap : MonoBehaviour
 
         public void LogException(System.Exception exception, Object context)
         {
-            if (exception.Message.Contains("ALLOC_TEMP") || exception.Message.Contains("Relay"))
+            if (exception.Message.Contains("ALLOC_TEMP") || exception.Message.Contains("Relay") || exception.Message.Contains("To Debug, run app with"))
                 return;
             defaultHandler.LogException(exception, context);
         }

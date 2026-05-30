@@ -140,8 +140,8 @@ public class UIManager : MonoBehaviour
         nRt.offsetMin = new Vector2(15, 0); nRt.offsetMax = Vector2.zero;
         nameTxt.GetComponent<Text>().alignment = TextAnchor.MiddleLeft;
 
-        // Taş Sayısı
-        GameObject magTxt = CreateSimpleText(panel.transform, "⬢ 18", 26, FontStyle.Bold, Color.white);
+        // Taş Sayısı Yerine Timer
+        GameObject magTxt = CreateSimpleText(panel.transform, "⏱ 10.0s", 26, FontStyle.Bold, Color.white);
         RectTransform mRt = magTxt.GetComponent<RectTransform>();
         mRt.anchorMin = new Vector2(0.3f, 0); mRt.anchorMax = new Vector2(0.6f, 1);
         mRt.offsetMin = Vector2.zero; mRt.offsetMax = Vector2.zero;
@@ -199,8 +199,8 @@ public class UIManager : MonoBehaviour
         nRt.anchorMin = new Vector2(0, 0.7f); nRt.anchorMax = Vector2.one;
         nRt.offsetMin = Vector2.zero; nRt.offsetMax = Vector2.zero;
 
-        // Taş (orta)
-        GameObject magTxt = CreateSimpleText(panel.transform, "⬢18", 18, FontStyle.Bold, Color.white);
+        // Taş Yerine Timer (orta)
+        GameObject magTxt = CreateSimpleText(panel.transform, "⏱10.0s", 18, FontStyle.Bold, Color.white);
         RectTransform mRt = magTxt.GetComponent<RectTransform>();
         mRt.anchorMin = new Vector2(0, 0.35f); mRt.anchorMax = new Vector2(1, 0.7f);
         mRt.offsetMin = Vector2.zero; mRt.offsetMax = Vector2.zero;
@@ -355,10 +355,29 @@ public class UIManager : MonoBehaviour
                 // Aktif oyuncu: parlayan arka plan
                 Color ac = playerColors[i];
                 bg.color = new Color(ac.r * 0.15f, ac.g * 0.15f, ac.b * 0.15f, 0.7f + pulse * 0.25f);
+
+                if (GameManager.Instance != null && playerMagnetsText[i] != null)
+                {
+                    float t = GameManager.Instance.currentTurnTime.Value;
+                    string timeStr = t.ToString("F1") + "s";
+                    playerMagnetsText[i].text = (i < 2) ? $"⏱ {timeStr}" : $"⏱{timeStr}";
+                    
+                    // Zaman azaldıkça kırmızılaşsın
+                    if (t < 3f) playerMagnetsText[i].color = new Color(1f, 0.2f, 0.2f);
+                    else playerMagnetsText[i].color = new Color(1f, 0.85f, 0.3f);
+                }
             }
             else
             {
                 bg.color = new Color(0.02f, 0.02f, 0.04f, 0.70f);
+
+                if (GameManager.Instance != null && playerMagnetsText[i] != null)
+                {
+                    float maxT = GameManager.Instance.maxTurnTime;
+                    string timeStr = maxT.ToString("F1") + "s";
+                    playerMagnetsText[i].text = (i < 2) ? $"⏱ {timeStr}" : $"⏱{timeStr}";
+                    playerMagnetsText[i].color = Color.gray;
+                }
             }
         }
 
@@ -383,19 +402,7 @@ public class UIManager : MonoBehaviour
 
     private void OnMagnetsUpdated(int p1, int p2, int p3, int p4)
     {
-        int[] vals = { p1, p2, p3, p4 };
-        for (int i = 0; i < 4; i++)
-        {
-            if (playerMagnetsText[i] != null)
-            {
-                // Yan paneller daha kısa
-                if (i < 2)
-                    playerMagnetsText[i].text = $"⬢ {vals[i]}";
-                else
-                    playerMagnetsText[i].text = $"⬢{vals[i]}";
-            }
-        }
-
+        // Zamanlayıcı Update() içinde yapılıyor, taş yazısını kaldırdık
         int total = 0;
         if (GameManager.Instance != null) total = GameManager.Instance.totalPlayers.Value;
         for (int i = 0; i < 4; i++)

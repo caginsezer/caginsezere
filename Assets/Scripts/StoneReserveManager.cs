@@ -1,13 +1,15 @@
 using UnityEngine;
+using System.Collections.Generic;
+
 
 public class StoneReserveManager : MonoBehaviour
 {
     public static StoneReserveManager Instance { get; private set; }
 
-    private GameObject[] p1Stones;
-    private GameObject[] p2Stones;
-    private GameObject[] p3Stones;
-    private GameObject[] p4Stones;
+    private List<GameObject> p1Stones;
+    private List<GameObject> p2Stones;
+    private List<GameObject> p3Stones;
+    private List<GameObject> p4Stones;
 
     private const float P1_Z = -5.2f; // Alt
     private const float P2_Z =  5.2f; // Üst
@@ -37,12 +39,12 @@ public class StoneReserveManager : MonoBehaviour
         float bgWidth = hCols * 0.8f;
 
         // Oyuncu 1: Mavi (Alt)
-        p1Stones = new GameObject[stonesPerPlayer];
+        p1Stones = new List<GameObject>(new GameObject[stonesPerPlayer]);
         CreateSideBackground(1, new Vector3(ox, -0.05f, P1_Z), new Vector3(bgWidth, 0.05f, 2.6f), new Color(0.1f, 0.85f, 1f));
         CreateReserveStones(1, stonesPerPlayer, new Vector3(ox, 0, P1_Z), p1Stones, true, hCols);
 
         // Oyuncu 3: Kırmızı (Üst) - 2, 3 ve 4 kişilikte her zaman var
-        p3Stones = new GameObject[stonesPerPlayer];
+        p3Stones = new List<GameObject>(new GameObject[stonesPerPlayer]);
         CreateSideBackground(3, new Vector3(ox, -0.05f, P2_Z), new Vector3(bgWidth, 0.05f, 2.6f), new Color(1f, 0.1f, 0.1f));
         CreateReserveStones(3, stonesPerPlayer, new Vector3(ox, 0, P2_Z), p3Stones, true, hCols);
 
@@ -55,7 +57,7 @@ public class StoneReserveManager : MonoBehaviour
             float p2ScaleX = (playerCount == 3) ? 1.6f : 1.0f;
             float p2PosX = (playerCount == 3) ? P3_X - 0.3f : P3_X; // 3 kişilikte biraz daha sola çek ki genişlesin
 
-            p2Stones = new GameObject[stonesPerPlayer];
+            p2Stones = new List<GameObject>(new GameObject[stonesPerPlayer]);
             CreateSideBackground(2, new Vector3(p2PosX + ox, -0.05f, 0f), new Vector3(p2ScaleX, 0.05f, 4.2f), new Color(0.2f, 1f, 0.2f));
             CreateReserveStones(2, stonesPerPlayer, new Vector3(p2PosX + ox, 0, 0), p2Stones, false, p2Cols);
         }
@@ -63,7 +65,7 @@ public class StoneReserveManager : MonoBehaviour
         if (playerCount >= 4)
         {
             // Oyuncu 4 = Sarı (Sağ)
-            p4Stones = new GameObject[stonesPerPlayer];
+            p4Stones = new List<GameObject>(new GameObject[stonesPerPlayer]);
             CreateSideBackground(4, new Vector3(P4_X + ox, -0.05f, 0f), new Vector3(1.0f, 0.05f, 4.2f), new Color(1f, 0.8f, 0.1f));
             CreateReserveStones(4, stonesPerPlayer, new Vector3(P4_X + ox, 0, 0), p4Stones, false, 1);
         }
@@ -97,7 +99,7 @@ public class StoneReserveManager : MonoBehaviour
         glowLayer.GetComponent<MeshRenderer>().material = glowMat;
     }
 
-    private void CreateReserveStones(int player, int count, Vector3 basePos, GameObject[] stoneArray, bool isHorizontal, int cols)
+    private void CreateReserveStones(int player, int count, Vector3 basePos, System.Collections.Generic.List<GameObject> stoneArray, bool isHorizontal, int cols)
     {
         Color tintColor = GameManager.Instance.GetPlayerColor(player);
         for (int i = 0; i < count; i++)
@@ -163,7 +165,7 @@ public class StoneReserveManager : MonoBehaviour
         return sphere;
     }
 
-    private GameObject[] GetArrayForPlayer(int player)
+    private System.Collections.Generic.List<GameObject> GetArrayForPlayer(int player)
     {
         if (player == 1) return p1Stones;
         if (player == 2) return p2Stones;
@@ -177,7 +179,7 @@ public class StoneReserveManager : MonoBehaviour
         var array = GetArrayForPlayer(player);
         if (array == null) return false;
         
-        for (int i = 0; i < array.Length; i++)
+        for (int i = 0; i < array.Count; i++)
         {
             if (array[i] == stoneObj)
             {
@@ -194,7 +196,7 @@ public class StoneReserveManager : MonoBehaviour
         var array = GetArrayForPlayer(player);
         if (array == null) return false;
 
-        for (int i = array.Length - 1; i >= 0; i--)
+        for (int i = array.Count - 1; i >= 0; i--)
         {
             if (array[i] != null)
             {
@@ -211,7 +213,7 @@ public class StoneReserveManager : MonoBehaviour
     {
         var array = GetArrayForPlayer(player);
         if (array == null) return -1;
-        for (int i = 0; i < array.Length; i++)
+        for (int i = 0; i < array.Count; i++)
         {
             if (array[i] == stoneObj) return i;
         }
@@ -222,7 +224,7 @@ public class StoneReserveManager : MonoBehaviour
     {
         var array = GetArrayForPlayer(player);
         if (array == null) return -1;
-        for (int i = array.Length - 1; i >= 0; i--)
+        for (int i = array.Count - 1; i >= 0; i--)
         {
             if (array[i] != null) return i;
         }
@@ -232,7 +234,7 @@ public class StoneReserveManager : MonoBehaviour
     public bool TryConsumeStoneAt(int player, int slotIndex)
     {
         var array = GetArrayForPlayer(player);
-        if (array == null || slotIndex < 0 || slotIndex >= array.Length) return false;
+        if (array == null || slotIndex < 0 || slotIndex >= array.Count) return false;
         
         if (array[slotIndex] != null)
         {
@@ -244,14 +246,18 @@ public class StoneReserveManager : MonoBehaviour
         return false;
     }
 
-    public void ReturnStone(int player)
+    public void OrganizeStones(int player)
     {
         var array = GetArrayForPlayer(player);
         if (array == null) return;
 
+        // Null olan boşlukları silip listeyi sıkıştırıyoruz (Böylece boşluk kalmıyor)
+        array.RemoveAll(s => s == null);
+
         bool isHorizontal = (player == 1 || player == 3);
-        int hCols = (array.Length >= 12) ? 6 : ((array.Length >= 10) ? 5 : ((array.Length >= 7) ? 4 : 3));
+        int hCols = (array.Count >= 12) ? 6 : ((array.Count >= 10) ? 5 : ((array.Count >= 7) ? 4 : 3));
         int cols = isHorizontal ? hCols : (GameManager.Instance.totalPlayers.Value == 3 && player == 2 ? 2 : 1);
+        
         float ox = BoardSetup.boardOffset.x;
         Vector3 basePos = Vector3.zero;
         if (player == 1) basePos = new Vector3(ox, 0, P1_Z);       // Mavi
@@ -259,22 +265,29 @@ public class StoneReserveManager : MonoBehaviour
         else if (player == 3) basePos = new Vector3(ox, 0, P2_Z);  // Kırmızı
         else if (player == 4) basePos = new Vector3(P4_X + ox, 0, 0); // Sarı
 
-        Color tint = GameManager.Instance.GetPlayerColor(player);
-
-        int emptySlot = -1;
-        for (int i = 0; i < array.Length; i++)
+        // Tüm taşların pozisyonlarını yeni ızgaraya göre güncelle
+        for (int i = 0; i < array.Count; i++)
         {
-            if (array[i] == null) { emptySlot = i; break; }
+            Vector3 slotPos = GetSlotPosition(i, array.Count, basePos, isHorizontal, cols);
+            // Doğal görünüm için çok hafif rastgelelik (titreşim)
+            slotPos.x += UnityEngine.Random.Range(-0.015f, 0.015f);
+            slotPos.z += UnityEngine.Random.Range(-0.015f, 0.015f);
+            
+            if (array[i] != null) array[i].transform.position = slotPos;
         }
-        if (emptySlot == -1) return;
+    }
 
-        Vector3 slotPos = GetSlotPosition(emptySlot, array.Length, basePos, isHorizontal, cols);
-        slotPos.x += Random.Range(-0.02f, 0.02f);
-        slotPos.z += Random.Range(-0.02f, 0.02f);
+    public void ReturnStone(int player)
+    {
+        var array = GetArrayForPlayer(player);
+        if (array == null) return;
 
-        GameObject stone = Create3DPebble(slotPos, tint);
-        stone.name = $"ReserveStone_P{player}_ReturnedS{emptySlot}";
-        array[emptySlot] = stone;
+        Color tint = GameManager.Instance.GetPlayerColor(player);
+        GameObject stone = Create3DPebble(Vector3.zero, tint); // Pozisyon OrganizeStones'da ayarlanacak
+        stone.name = $"ReserveStone_P{player}_Returned";
+        array.Add(stone);
+
+        OrganizeStones(player);
     }
 
     public bool HasStones(int player)
